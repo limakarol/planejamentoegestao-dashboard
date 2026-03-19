@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>DICOM — Dashboard 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<style>
+:root{--n9:#02091a;--n4:#1e4d8c;--go:#f4a323;--cy:#00c9e4;--em:#10d48e;--co:#ff5a5a;--am:#f4a323;--lv:#8b7ff5;--tp:#e8eef8;--ts:#8fa5c7;--tm:#4a6080;--gb:rgba(6,21,40,.65);--gl:rgba(100,150,220,.12);--sh:0 8px 32px rgba(0,0,0,.5);--rl:14px;--rm:10px;--rs:7px;--tr:all .22s cubic-bezier(.4,0,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Sora',sans-serif;background:var(--n9);color:var(--tp);min-height:100vh;overflow-x:hidden;font-size:13px}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 55% at 8% 12%,rgba(10,40,80,.7) 0%,transparent 55%),radial-gradient(ellipse 55% 75% at 92% 88%,rgba(0,80,120,.22) 0%,transparent 55%);pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background-image:repeating-linear-gradient(0deg,transparent,transparent 40px,rgba(30,77,140,.035) 40px,rgba(30,77,140,.035) 41px),repeating-linear-gradient(90deg,transparent,transparent 40px,rgba(30,77,140,.035) 40px,rgba(30,77,140,.035) 41px);pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:60px;border-bottom:1px solid var(--gl);background:rgba(2,9,26,.92);backdrop-filter:blur(20px);position:sticky;top:0;z-index:100}
+.hdr h1{font-size:.9rem;font-weight:800;letter-spacing:-.2px}
+.hdr-s1{font-size:.7rem;font-weight:600;color:var(--go);margin-top:2px}
+.hdr-s2{font-size:.6rem;color:var(--tm);font-family:'JetBrains Mono',monospace;margin-top:1px}
+.fbar{padding:10px 28px;background:rgba(4,13,26,.72);backdrop-filter:blur(10px);border-bottom:1px solid var(--gl);display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.fg{display:flex;flex-direction:column;gap:3px}
+.fg label{font-size:.58rem;color:var(--tm);text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.fg select,.fg input{background:rgba(14,30,60,.8);border:1px solid var(--gl);border-radius:var(--rs);color:var(--tp);padding:6px 9px;font-size:.73rem;font-family:'Sora',sans-serif;min-width:110px;cursor:pointer;outline:none;transition:var(--tr)}
+.fg select option{background:#0a1e3d}
+.fg select:focus,.fg input:focus{border-color:var(--cy);box-shadow:0 0 0 3px rgba(0,201,228,.1)}
+.fg input::placeholder{color:var(--tm)}
+.btn-cl{background:rgba(255,90,90,.08);border:1px solid rgba(255,90,90,.25);border-radius:var(--rs);color:var(--co);padding:6px 12px;font-size:.72rem;font-family:'Sora',sans-serif;cursor:pointer;transition:var(--tr);align-self:flex-end}
+.btn-cl:hover{background:rgba(255,90,90,.18)}
+.tabs{background:rgba(4,13,26,.75);backdrop-filter:blur(8px);border-bottom:1px solid var(--gl);padding:0 28px;display:flex}
+.tb{padding:10px 18px;border:none;background:none;cursor:pointer;font-size:.75rem;font-weight:600;color:var(--tm);border-bottom:2px solid transparent;margin-bottom:-1px;transition:var(--tr);font-family:'Sora',sans-serif}
+.tb.act{color:var(--tp);border-bottom-color:var(--go)}
+.tb:hover{color:var(--ts)}
+.content{padding:20px 28px}
+.panel{display:none}.panel.act{display:block}
+.kstrip{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px}
+.kpi{background:var(--gb);border:1px solid var(--gl);border-top:2px solid var(--kc,var(--n4));border-radius:var(--rl);padding:16px 14px;backdrop-filter:blur(18px);box-shadow:var(--sh);position:relative;overflow:hidden;transition:var(--tr)}
+.kpi:hover{transform:translateY(-2px)}
+.kpi-l{font-size:.58rem;color:var(--tm);text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:5px}
+.kpi-v{font-size:1.9rem;font-weight:800;line-height:1;margin-bottom:3px}
+.kpi-s{font-size:.65rem;color:var(--ts)}
+.kpi-ic{position:absolute;bottom:10px;right:12px;font-size:20px;opacity:.12}
+.k0{--kc:#00c9e4}.k1{--kc:#10d48e}.k2{--kc:#f4a323}.k3{--kc:#ff5a5a}.k4{--kc:#8b7ff5}.k5{--kc:#f4a323}
+.sechd{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.sechd h2{font-size:.65rem;font-weight:700;color:var(--ts);text-transform:uppercase;letter-spacing:1.5px;white-space:nowrap}
+.secln{flex:1;height:1px;background:var(--gl)}
+.secdot{width:7px;height:7px;border-radius:50%;background:var(--sd,var(--cy));flex-shrink:0}
+.card{background:var(--gb);border:1px solid var(--gl);border-radius:var(--rl);padding:18px 20px;backdrop-filter:blur(18px);box-shadow:var(--sh);transition:var(--tr)}
+.card:hover{border-color:rgba(100,150,220,.2)}
+.card-hd{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--tm);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--gl);display:flex;align-items:center;justify-content:space-between}
+.cbg{font-size:.63rem;padding:2px 7px;border-radius:12px;font-family:'JetBrains Mono',monospace;white-space:nowrap}
+.cb-cy{background:rgba(0,201,228,.1);color:var(--cy);border:1px solid rgba(0,201,228,.2)}
+.cb-am{background:rgba(244,163,35,.1);color:var(--am);border:1px solid rgba(244,163,35,.2)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.gw{display:grid;grid-template-columns:1.7fr 1fr;gap:12px;margin-bottom:12px}
+.ch200{height:200px}.ch220{height:220px}
+canvas{max-height:280px!important}
+.etbl{width:100%;border-collapse:collapse}
+.etbl thead th{font-size:.57rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--tm);padding:6px 8px;border-bottom:1px solid var(--gl);text-align:left;white-space:nowrap}
+.etbl thead th:not(:first-child){text-align:center}
+.etbl tbody tr{border-bottom:1px solid rgba(255,255,255,.03);transition:var(--tr)}
+.etbl tbody tr:hover{background:rgba(30,77,140,.15)}
+.etbl tbody td{padding:7px 8px;color:var(--ts);font-size:.72rem}
+.atag{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--tp)}
+.adot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.tc{text-align:center!important}
+.pr{display:flex;align-items:center;gap:5px;justify-content:center}
+.pb{height:5px;background:rgba(100,150,220,.15);border-radius:3px;overflow:hidden}
+.pf{height:100%;border-radius:3px}
+.pfg{background:var(--em)}.pfb{background:var(--cy)}.pfa{background:var(--am)}.pfr{background:var(--co)}
+.bdg{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.6rem;font-weight:700;white-space:nowrap;font-family:'JetBrains Mono',monospace}
+.b-and{background:rgba(16,212,142,.12);color:var(--em);border:1px solid rgba(16,212,142,.25)}
+.b-risc{background:rgba(244,163,35,.12);color:var(--am);border:1px solid rgba(244,163,35,.25)}
+.b-atd{background:rgba(255,90,90,.12);color:var(--co);border:1px solid rgba(255,90,90,.25)}
+.b-conc{background:rgba(139,127,245,.12);color:var(--lv);border:1px solid rgba(139,127,245,.25)}
+.sap{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:.6rem;font-weight:600;font-family:'JetBrains Mono',monospace;background:rgba(100,150,220,.1);color:var(--ts);border:1px solid var(--gl)}
+.sap-dci{background:rgba(244,163,35,.1);color:var(--am);border:1px solid rgba(244,163,35,.25)}
+.sap-ok{background:rgba(16,212,142,.1);color:var(--em);border:1px solid rgba(16,212,142,.25)}
+.alp{background:var(--gb);border:1px solid rgba(255,90,90,.18);border-radius:var(--rl);padding:18px 20px;backdrop-filter:blur(18px);box-shadow:var(--sh),0 0 28px rgba(255,90,90,.06)}
+.alh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.alh h3{font-size:.67rem;font-weight:700;color:var(--co);text-transform:uppercase;letter-spacing:1px}
+.alc{background:rgba(255,90,90,.14);border:1px solid rgba(255,90,90,.28);border-radius:20px;padding:1px 8px;font-size:.66rem;color:var(--co);font-family:'JetBrains Mono',monospace}
+.ar{display:flex;align-items:flex-start;gap:8px;padding:7px 10px;border-radius:7px;margin-bottom:4px;border-left:3px solid}
+.ar-atd{background:rgba(255,90,90,.07);border-color:var(--co)}
+.ar-rsk{background:rgba(244,163,35,.07);border-color:var(--am)}
+.ar-ttl{font-weight:700;font-size:.73rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar-meta{font-size:.62rem;color:var(--tm);margin-top:1px}
+.atabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.atb{padding:5px 14px;background:rgba(14,30,60,.7);border:1px solid var(--gl);border-radius:20px;cursor:pointer;font-size:.72rem;font-weight:600;color:var(--tm);transition:var(--tr);font-family:'Sora',sans-serif}
+.atb.sel{background:var(--go);border-color:var(--go);color:#02091a}
+.atb:hover:not(.sel){background:rgba(30,77,140,.35);color:var(--tp)}
+.skpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.skpi{background:var(--gb);border:1px solid var(--gl);border-top:2px solid var(--sk,var(--n4));border-radius:var(--rm);padding:12px 13px;backdrop-filter:blur(16px);text-align:center}
+.skpi-v{font-size:1.5rem;font-weight:800;line-height:1}
+.skpi-l{font-size:.56rem;text-transform:uppercase;letter-spacing:.07em;color:var(--tm);margin-top:3px;font-weight:700}
+.tblw{background:var(--gb);border:1px solid var(--gl);border-radius:var(--rl);overflow:auto;box-shadow:var(--sh);max-height:560px}
+table.dt{width:100%;border-collapse:collapse;font-size:.7rem}
+table.dt thead th{background:rgba(4,13,26,.95);color:var(--ts);padding:7px 9px;text-align:left;white-space:nowrap;cursor:pointer;position:sticky;top:0;z-index:2;font-size:.58rem;letter-spacing:.05em;font-weight:700;text-transform:uppercase;border-bottom:1px solid var(--gl)}
+table.dt thead th:hover{color:var(--tp);background:rgba(14,30,60,.95)}
+table.dt tbody tr{border-bottom:1px solid rgba(255,255,255,.03)}
+table.dt tbody tr:hover{background:rgba(30,77,140,.14)}
+table.dt tbody td{padding:7px 9px;color:var(--ts);vertical-align:middle}
+.tlrow{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:.68rem;min-width:1300px}
+.tln{width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:var(--tp);flex-shrink:0}
+.tlr{width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.6rem;color:var(--tm);flex-shrink:0}
+.tlbw{width:600px;flex-shrink:0;position:relative;height:12px;background:rgba(100,150,220,.1);border-radius:3px}
+.tlb{position:absolute;height:100%;border-radius:3px;opacity:.88}
+.tlt{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--co);z-index:5}
+/* Capa */
+.capa-hero{background:linear-gradient(135deg,rgba(0,201,228,.08) 0%,rgba(139,127,245,.05) 50%,rgba(244,163,35,.06) 100%);border:1px solid var(--gl);border-radius:20px;padding:36px 40px;margin-bottom:20px;position:relative;overflow:hidden}
+.capa-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(0,201,228,.07),transparent 70%);pointer-events:none}
+.capa-hero::after{content:'';position:absolute;bottom:-80px;left:30%;width:400px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(244,163,35,.05),transparent 70%);pointer-events:none}
+.capa-tag{display:inline-flex;align-items:center;gap:6px;background:rgba(244,163,35,.12);border:1px solid rgba(244,163,35,.3);border-radius:20px;padding:4px 14px;font-size:.65rem;font-weight:700;color:var(--go);letter-spacing:.08em;text-transform:uppercase;margin-bottom:16px}
+.capa-title{font-size:1.8rem;font-weight:800;line-height:1.15;letter-spacing:-.5px;margin-bottom:8px;background:linear-gradient(90deg,#e8eef8 60%,rgba(0,201,228,.7));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.capa-sub{font-size:.8rem;color:var(--ts);line-height:1.5;max-width:500px}
+.capa-chips{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:.7rem;font-weight:700;font-family:'JetBrains Mono',monospace}
+.gauge-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.gauge-card{background:var(--gb);border:1px solid var(--gl);border-radius:var(--rl);padding:20px 18px;position:relative;overflow:hidden;backdrop-filter:blur(18px);cursor:pointer;transition:var(--tr)}
+.gauge-card:hover{transform:translateY(-3px);border-color:rgba(100,150,220,.3);box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.gauge-card::before{content:'';position:absolute;bottom:-20px;right:-20px;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,var(--gc,#1e4d8c),transparent 70%);opacity:.15}
+.gauge-num{font-size:2.6rem;font-weight:800;line-height:1;letter-spacing:-2px;margin-bottom:6px}
+.gauge-lbl{font-size:.6rem;text-transform:uppercase;letter-spacing:1.2px;font-weight:700;color:var(--tm);margin-bottom:8px}
+.gauge-bar{height:3px;background:rgba(100,150,220,.12);border-radius:2px;overflow:hidden}
+.gauge-fill{height:100%;border-radius:2px}
+.gauge-sub{font-size:.65rem;color:var(--ts);margin-top:6px}
+.gauge-hint{position:absolute;top:10px;right:12px;font-size:.58rem;color:var(--tm);font-family:'JetBrains Mono',monospace;opacity:.7}
+.ins-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.ins-box{background:var(--gb);border:1px solid var(--gl);border-radius:var(--rl);padding:18px 20px;backdrop-filter:blur(18px)}
+.ins-title{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--tm);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.ins-item{display:flex;align-items:flex-start;gap:9px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:.73rem;color:var(--ts);line-height:1.5}
+.ins-item:last-child{border:none;padding-bottom:0}
+.soon-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:.7rem}
+.soon-item:last-child{border:none}
+.meta-prog-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.meta-prog-item:last-child{border:none}
+.hl-box{background:rgba(16,212,142,.05);border:1px solid rgba(16,212,142,.15);border-radius:var(--rm);padding:10px 14px;margin-bottom:6px}
+.hl-box:last-child{margin:0}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:rgba(14,30,60,.5)}
+::-webkit-scrollbar-thumb{background:rgba(100,150,220,.25);border-radius:2px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.kpi,.card,.alp,.tblw,.ins-box,.gauge-card{animation:fadeUp .3s ease both}
+.empty{text-align:center;padding:28px;color:var(--tm);font-size:.77rem}
+@media(max-width:1050px){.kstrip,.gauge-grid{grid-template-columns:repeat(2,1fr)}.g2,.gw,.ins-grid{grid-template-columns:1fr}.skpis{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hdr">
+  <div>
+    <h1>Acompanhamento de Projetos e Metas — DICOM</h1>
+    <div class="hdr-s1">Dashboard Gerencial · 2026</div>
+    <div class="hdr-s2">Coordenação de Gestão Corporativa · Sup. Planejamento e Gestão</div>
+  </div>
+  <div style="font-size:11px;color:var(--tm);font-family:'JetBrains Mono',monospace" id="hdrDate"></div>
+</header>
+
+<div class="fbar">
+  <div class="fg"><label>Superintendência / Ger. IA</label><select id="fSup"><option value="">Todas</option></select></div>
+  <div class="fg"><label>Status</label><select id="fStat"><option value="">Todos</option><option>Em Andamento</option><option>Em Risco</option><option>Atrasado</option><option>Concluído</option></select></div>
+  <div class="fg"><label>Tipo</label><select id="fTipo"><option value="">Todos</option></select></div>
+  <div class="fg"><label>Área</label><select id="fArea"><option value="">Todas</option></select></div>
+  <div class="fg"><label>Mês de Entrega</label><select id="fMes"><option value="">Todos</option><option value="0">Janeiro</option><option value="1">Fevereiro</option><option value="2">Março</option><option value="3">Abril</option><option value="4">Maio</option><option value="5">Junho</option><option value="6">Julho</option><option value="7">Agosto</option><option value="8">Setembro</option><option value="9">Outubro</option><option value="10">Novembro</option><option value="11">Dezembro</option><option value="nd">Sem data</option></select></div>
+  <div class="fg"><label>Responsável</label><select id="fResp"><option value="">Todos</option></select></div>
+  <div class="fg"><label>Buscar</label><input id="fSrc" type="text" placeholder="Projeto ou responsável…" style="min-width:150px"></div>
+  <button class="btn-cl" onclick="clrF()">✕ Limpar</button>
+</div>
+
+<div class="tabs">
+  <button class="tb act" onclick="showT('capa',this)">✦ Relatório Executivo</button>
+  <button class="tb" onclick="showT('vis',this)">Visão Geral</button>
+  <button class="tb" onclick="showT('sup',this)">Por Superintendência e Gerência de IA</button>
+  <button class="tb" onclick="showT('prj',this)">Projetos</button>
+  <button class="tb" onclick="showT('tl',this)">Timeline</button>
+</div>
+
+<div class="content">
+
+<div class="panel act" id="tab-capa"><div id="capaContent"></div></div>
+
+<div class="panel" id="tab-vis">
+  <div class="kstrip" id="kpiStrip"></div>
+  <div class="sechd"><div class="secdot"></div><h2>Execução Geral</h2><div class="secln"></div></div>
+  <div class="g2" style="margin-bottom:12px">
+    <div class="card">
+      <div class="card-hd">Painel por Superintendência / Gerência de IA <span id="execDate"></span></div>
+      <div style="overflow-x:auto">
+        <table class="etbl"><thead><tr>
+          <th>Sup. / Ger. IA</th><th>Tot.</th><th>Andamento</th><th>Risco</th><th>Atrasado</th><th>Conc.</th><th>Progresso</th>
+        </tr></thead><tbody id="execBody"></tbody></table>
+      </div>
+    </div>
+    <div class="alp" style="display:flex;flex-direction:column">
+      <div class="alh"><span>🚨</span><h3>Radar de Atenção</h3><span class="alc" id="alCnt">0</span></div>
+      <p style="font-size:.65rem;color:var(--tm);margin-bottom:10px">Projetos atrasados e em risco que requerem ação imediata.</p>
+      <div id="alList" style="overflow-y:auto;flex:1;max-height:320px"></div>
+    </div>
+  </div>
+  <div class="sechd"><div class="secdot" style="--sd:var(--am)"></div><h2>Análise Estratégica</h2><div class="secln"></div></div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-hd">Distribuição por Status <span class="cbg cb-cy">PORTFÓLIO</span></div>
+      <div class="ch200"><canvas id="chStat"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-hd">Progresso Médio por Tipo de Iniciativa <span class="cbg cb-am">% AVANÇO</span></div>
+      <div class="ch200"><canvas id="chTipo"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="tab-sup">
+  <div class="atabs" id="areaTabs"></div>
+  <div id="areaDetail"></div>
+</div>
+
+<div class="panel" id="tab-prj">
+  <div style="margin-bottom:7px;font-size:.7rem;color:var(--tm);font-family:'JetBrains Mono',monospace" id="tblCnt"></div>
+  <div class="tblw">
+    <table class="dt"><thead><tr>
+      <th onclick="srt('status')">Status ↕</th>
+      <th onclick="srt('id')">Projeto ↕</th>
+      <th onclick="srt('super')">Sup. / Ger. IA ↕</th>
+      <th onclick="srt('area')">Área ↕</th>
+      <th onclick="srt('tipo')">Tipo ↕</th>
+      <th onclick="srt('resp')">Responsável ↕</th>
+      <th onclick="srt('ini')">Início ↕</th>
+      <th onclick="srt('fim')">Prazo ↕</th>
+      <th onclick="srt('prog')">% ↕</th>
+      <th>Status Atual</th>
+    </tr></thead><tbody id="tblBody"></tbody></table>
+  </div>
+</div>
+
+<div class="panel" id="tab-tl">
+  <div class="card">
+    <div class="card-hd">Timeline 2026 por Superintendência e Gerência de IA <span class="cbg cb-cy">GANTT</span></div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px">
+      <span style="display:flex;align-items:center;gap:4px;font-size:.68rem;color:var(--ts)"><span style="width:9px;height:9px;border-radius:50%;background:var(--lv);display:inline-block"></span>Concluído</span>
+      <span style="display:flex;align-items:center;gap:4px;font-size:.68rem;color:var(--ts)"><span style="width:9px;height:9px;border-radius:50%;background:var(--em);display:inline-block"></span>Em Andamento</span>
+      <span style="display:flex;align-items:center;gap:4px;font-size:.68rem;color:var(--ts)"><span style="width:9px;height:9px;border-radius:50%;background:var(--am);display:inline-block"></span>Em Risco</span>
+      <span style="display:flex;align-items:center;gap:4px;font-size:.68rem;color:var(--ts)"><span style="width:9px;height:9px;border-radius:50%;background:var(--co);display:inline-block"></span>Atrasado</span>
+      <span style="display:flex;align-items:center;gap:4px;font-size:.68rem;color:var(--ts)"><span style="width:2px;height:12px;background:var(--co);display:inline-block"></span>Hoje</span>
+    </div>
+    <div style="overflow-x:auto">
+      <div style="min-width:1100px">
+        <div id="tlMonths" style="display:flex;margin-left:418px;width:600px;margin-bottom:4px"></div>
+        <div id="tlBody" style="max-height:560px;overflow-y:auto;overflow-x:visible"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+<footer style="text-align:center;padding:14px 28px;font-size:.64rem;color:var(--tm);font-family:'JetBrains Mono',monospace;border-top:1px solid var(--gl)">
+  DICOM · Dashboard Gerencial · 2026 · Coordenação de Gestão Corporativa · Uso interno
+</footer>
+</div>
+<script>
+Chart.defaults.color='#8fa5c7';Chart.defaults.borderColor='rgba(100,150,220,0.08)';Chart.defaults.font.family="'Sora',sans-serif";Chart.defaults.font.size=11;
+const TODAY=new Date(2026,2,19);
+const MN=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const MESN=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const SUPERS=['Comunicação e Digital','Inteligência e Relacionamento','Vertical RJ, SP e BSB','IDE','Planejamento e Gestão','Inovação e IA'];
+const SS=['Com. Digital','Intel. e Rel.','Vertical RJ/SP','IDE','Plan. e Gestão','Inovação e IA'];
+const SC=['#00c9e4','#10d48e','#f4a323','#e040fb','#ff5a5a','#4a9eff'];
+const TM={'E':'Em execução','P':'Planejamento para 2026','F':'Solicitação feita pelo Facó','M':'Meta Presidência'};
+
+const RAW=[
+['Recepções BI e Sede',0,'E','Criação','01/04/2025','01/06/2026','Ângelo Soares',50,'Implementação iniciada pela DO em mar/2026. Aguardando projeto final revisto para início da reforma.'],
+['Frente Monotype',0,'P','Criação','13/02/2025','01/12/2026','Ângelo Soares',70,'Entrega das primeiras fontes proprietárias em 30/03/2026.'],
+['META 7 — Redesign FGV',0,'M','Criação','01/06/2025','01/12/2026','Ângelo Soares',50,'Finalizando ajustes para apresentação dos primeiros estudos de marca após fase de diagnóstico.'],
+['Podcast CMO — Do Briefing ao Insight',0,'F','Com. Corporativa','01/03/2026','30/11/2026','Eduardo Bittencourt',5,'Última versão apresentada ao Facó. Aguardando aprovação.'],
+['Wikipedia FGV — GEO/LLMs',0,'P','Com. Corporativa','01/12/2025','01/06/2026','Eduardo Bittencourt / Felippe Eiji',50,'Adequação do verbete ao formato enciclopédia. Conteúdo nem sempre aceito pela plataforma.'],
+['Imprensa — Divulgações DICOM',0,'F','Com. Corporativa','01/06/2025','01/11/2026','Eduardo Bittencourt',20,'Realizados: podcasts Diálogos com a Inteligência, CMO Agenda, PodEssa e eventos CMO Summit.'],
+['Pesquisa Radar FGV',0,'F','Com. Corporativa','01/11/2025','31/03/2026','Eduardo Bittencourt',0,'Pesquisa em andamento.'],
+['Desdobramento de Peças — Figma + IA',0,'P','Criação','01/12/2025','01/06/2026','Ângelo Soares',50,'Automação KVs: RESOLVIDO. Template PPT automatizado: EM BUSCA.'],
+['Novo Look & Feel IDE',0,'E','Criação','02/02/2026','01/06/2026','Ângelo Soares / Daniela Vaslin',80,'Atualizando ppt para apresentação IDE em 23/03/2026.'],
+['Campanha Muito Além do Óbvio',0,'E','Criação','05/01/2026','31/12/2026','Ângelo Soares',20,'Adaptando para campanha interna e preparando material para aprovação da diretoria.'],
+['Vídeo Institucional 2026',0,'F','Com. Corporativa','01/03/2026','15/05/2026','Eduardo Bittencourt',5,'Orçando com fornecedores.'],
+['Campanha Conteúdo Mestrado 2026',0,'P','Com. Corporativa','01/02/2026','10/12/2026','Eduardo Bittencourt',5,'Orçamento aprovado. Aguardando retorno da vertical sobre alunos para captação.'],
+['Projeto Piloto CPDOC + IA',0,'E','Social Growth','16/02/2026','30/06/2026','Eduardo Rodrigues',50,'Criando v1 a partir do roteiro enviado.'],
+['Plano de Ação — Growth + Gê 2026',0,'P','Social Growth','','','Eduardo Rodrigues',15,'Quantidade de vídeos definida para os perfis da Gê.'],
+['Conteúdo Gê — Curta e Média Duração',0,'F','Social Growth','16/02/2026','31/03/2026','Eduardo Rodrigues',20,'Acionando time para insights. Roteiros a fazer.'],
+['Focus Group Informal — Graduação',0,'F','Social Growth','16/03/2026','31/03/2026','Eduardo Rodrigues',30,'Aguardando orientações do time de Inteligência.'],
+['Novo Avatar — Campanha Vestibular',0,'F','Social Growth','02/03/2026','30/03/2026','Eduardo Rodrigues',30,'Card da persona criado. V1 do vídeo em produção.'],
+['Sistema de Reserva de Eventos',0,'E','Eventos','23/01/2026','30/06/2026','Caren Lopes / Tércia Sá',10,'1ª versão do front apresentada. Aguardando Patrick finalizar projeto atual.'],
+['Colação Unificada 2027 — SP',0,'E','Eventos','28/01/2026','31/07/2026','Caren Lopes',15,'Escopo montado, visita técnica realizada. Aguardando orçamento Allianz Park.'],
+['Escaneabilidade e Dados Estruturados',0,'E','Digital Experience','01/03/2026','30/11/2026','Fernando Terra',10,'Processo de contratação de fornecedor em andamento.'],
+['META 8 — Exposição na Imprensa 2026',0,'M','Com. Corporativa','01/01/2026','31/12/2026','Eduardo Bittencourt',20,'Evolução dos indicadores de imprensa adequada para início de 2026.'],
+['Canal WhatsApp FGV Notícias + Radar',0,'F','Com. Corporativa','20/02/2026','31/03/2026','Eduardo Bittencourt',20,'Cotação de chip telefônico para aprovação com o Facó.'],
+['Entrelaçamento de Conteúdo — GEO',0,'E','Digital Experience','01/03/2026','31/07/2026','Fernando Terra',20,'Criação de posicionamento digital e frases semânticas.'],
+['FGV TV',0,'E','Com. Corporativa','01/12/2025','01/11/2026','Eduardo Bittencourt',5,'Em planejamento.'],
+['App do Aluno',0,'E','Digital Experience','01/03/2026','31/07/2026','Fernando Terra',10,'Finalizando fase de Discovery.'],
+['Assistente Inteligente de Busca',0,'E','Digital Experience','01/04/2026','31/07/2026','Fernando Terra',10,'Apresentar MVP para Superintendência.'],
+['Migração Site IDE — Salesforce',0,'E','Digital Experience','01/02/2026','31/10/2026','Fernando Terra',10,'Participação nos workshops e compartilhamento de informações.'],
+['Implementação MCP — Analytics',0,'E','Digital Experience','01/01/2026','31/05/2026','Fernando Terra',40,'Implementada, em fase de testes de consistência.'],
+['Projeto Travessia — In Company',0,'P','Digital Experience','01/04/2026','01/07/2026','Fernando Terra',0,'Ainda fora da data de início.'],
+['Novo Site Cursos Gratuitos',0,'E','Digital Experience','01/02/2026','31/10/2026','Fernando Terra / Rafael Fernandes',10,'Análise entregue e início de tomada de preços.'],
+['Personas Sintéticas',0,'P','Digital Experience','01/05/2026','01/07/2026','Fernando Terra',0,'A iniciar.'],
+['Branding de IES',1,'F','Inteligência','26/02/2026','10/03/2026','Luis Guedes',100,'Apresentação feita em 03/03/2026 na reunião de superintendência.'],
+['META 3 — Modelo Alocação Vestibular',1,'M','Inteligência','26/02/2026','31/03/2026','Luis Guedes',95,'Em fase de conclusão.'],
+['MBA e Pós — Atribuição MMM',1,'F','Inteligência','26/02/2026','31/03/2026','Luis Guedes',0,'Em fase de estruturação.'],
+['Mestrado e C&M — Atribuição MMM',1,'F','Inteligência','26/02/2026','05/05/2026','Luis Guedes',0,'Entrega prevista final de abril.'],
+['META 1 — Régua IDE Especialização Salesforce',1,'M','CRM','02/03/2026','01/08/2026','Jéssica Cardoso',5,'Entrega fases 3 e 4 prevista 1ª quinzena de maio. Núcleo SP.'],
+['META 1 — Régua Lato Sensu Salesforce',1,'M','CRM','','','Jéssica Cardoso',0,'A iniciar.'],
+['META 1 — Régua Doutorados Salesforce',1,'M','CRM','15/02/2026','01/04/2026','Jéssica Cardoso',0,'Campos CACR sincronizados. Entrará na próxima régua Stricto.'],
+['Régua Vestibular .1 e .2 — Salesforce',1,'E','CRM','01/01/2026','31/12/2026','Jéssica Cardoso',40,'Régua .2 no ar.'],
+['META 1 — Régua Stricto Sensu Salesforce',1,'M','CRM','01/01/2026','31/12/2026','Jéssica Cardoso',0,'Conteúdos da régua em produção/aprovação.'],
+['Régua IDT — Salesforce',1,'E','CRM','01/01/2026','31/12/2026','Jéssica Cardoso',30,'Régua no ar.'],
+['Régua Alta Gestão — Dux Soup',1,'E','CRM','01/01/2026','31/12/2026','Jéssica Cardoso / Rafael Fernandes',30,'Régua no ar.'],
+['META 2 — Bot WhatsApp Inscrição',1,'M','CRM','01/02/2026','20/11/2026','Jéssica Cardoso / Rafael Fernandes',0,'1-IDE: aprovação DTI/DCI pendente. 2-IDT: API CACR em desenvolvimento. 3-Vestibular: após IDT.'],
+['Jornada Acadêmica — Recompra',1,'E','Inteligência','01/01/2026','01/06/2026','Jéssica Cardoso',0,'v2 em construção para apresentação.'],
+['Jornada Acadêmica — Evasão',1,'P','Inteligência','16/08/2026','16/09/2026','Jéssica Cardoso',0,'A iniciar.'],
+['Jornada Acadêmica — Eventos 360',1,'E','Inteligência','01/01/2026','01/07/2026','Jéssica Cardoso',0,'Em construção. Entregas faseadas.'],
+['ChatBot Direito Rio',1,'E','CRM','16/03/2026','02/05/2026','Jéssica Cardoso',0,'Apresentação do fluxo remarcada para semana de 10/03.'],
+['Chatbot In Company IDE',1,'P','CRM','01/04/2026','18/07/2026','Jéssica Cardoso / Rafael Fernandes',0,'Fases iniciais de discussão com a vertical.'],
+['Chatbot Alta Gestão IDE',1,'P','CRM','05/03/2026','16/04/2026','Jéssica Cardoso / Gabriela Meirinho',0,'Em construção do fluxo pelo time de CRM.'],
+['Chatbot Cursos Gratuitos',1,'F','CRM','01/10/2026','15/11/2026','Jéssica Cardoso',0,'Aguardando migração dos cursos gratuitos do EDEX para Portal FGV.'],
+['Pesquisa NPS — IDE',1,'F','Inteligência','06/03/2026','','Gabriella Pinheiro',25,'Pesquisa em campo.'],
+['Pesquisa NPS — Escolas',1,'F','Inteligência','06/03/2026','','Gabriella Pinheiro',25,'Pesquisa em campo.'],
+['Pesquisa Satisfação DICOM',1,'F','Inteligência','01/08/2026','','Gabriella Pinheiro',0,'A iniciar.'],
+['Buyer Persona IDE',1,'P','Inteligência','','','Gabriella Pinheiro',25,'Pesquisa em campo.'],
+['Buyer Persona Stricto',1,'P','Inteligência','','','Gabriella Pinheiro',25,'Pesquisa em campo.'],
+['Buyer Persona IDT',1,'P','Inteligência','01/05/2026','','Gabriella Pinheiro',0,'A iniciar.'],
+['Pesquisa Jornada Grad/Stricto/IDT',1,'P','Inteligência','','','Gabriella Pinheiro',25,'Pesquisa em campo.'],
+['Pesquisa Satisfação SRA',1,'P','Inteligência','16/01/2026','16/01/2026','Gabriella Pinheiro',100,'Finalizado.'],
+['Pesquisa Imagem EAESP e EBAPE',1,'F','Inteligência','06/03/2026','06/03/2026','Gabriella Pinheiro',100,'Finalizado.'],
+['Pesquisa Imagem EPGE e EESP',1,'F','Inteligência','06/03/2026','06/03/2026','Gabriella Pinheiro',100,'Finalizado.'],
+['META 4 — Métricas e Alertas Inteligentes',1,'M','Inteligência','','','Gabriella Pinheiro',0,'Em desenvolvimento pelo time de IA.'],
+['Lead Scoring — IDE',1,'F','Inteligência','05/01/2026','31/05/2026','Gabriella Pinheiro / Felippe Eiji',50,'Aguardando ampliação GCP e contratação de ferramentas.'],
+['Agendamento Automático — Stricto',1,'E','CRM','05/01/2026','','Jéssica Cardoso',0,'Em desenvolvimento pela DTI.'],
+['Conversão Offline MBA',1,'P','Inteligência','26/01/2026','26/01/2026','Gabriella Pinheiro',100,'Finalizado.'],
+['Conversão Offline Mestrado',1,'P','Inteligência','','','Gabriella Pinheiro',0,'A iniciar.'],
+['Conversão Offline Vestibular',1,'P','Inteligência','','','Gabriella Pinheiro',0,'A iniciar.'],
+['META 6 — Padronização Processos Seletivos',2,'M','Marketing RJ, SP e BSB','01/01/2025','01/12/2026','Alexandre Rodriguez',60,'Em andamento. Todas as escolas validaram. Informações padronizadas no próximo intake.'],
+['Site EAESP',2,'E','Marketing RJ, SP e BSB / Digital Experience','01/01/2025','01/06/2026','Fernando Terra e Alexandre Rodriguez',90,'Aprovado. Previsão de subida março 2026.'],
+['Campanha Mestradão',2,'E','Marketing RJ, SP e BSB','01/01/2025','30/12/2026','Pedro Branco',20,'Campanha em andamento.'],
+['Campanha Vestibular',2,'E','Marketing RJ, SP e BSB','01/01/2026','30/12/2026','Rodrigo Richter',20,'Fase 2 iniciando (processo seletivo 2026.2).'],
+['Redes Sociais EESP',2,'E','Marketing RJ, SP e BSB','01/03/2026','30/12/2026','Pedro Branco',10,'Pessoa selecionada, iniciada em fevereiro. Valor subsidiado pela Escola.'],
+['Pesquisa Percepção FGV — Gen Z',2,'E','Marketing RJ, SP e BSB','01/10/2025','30/06/2026','Alexandre Rodriguez / Luis Guedes',40,'1ª fase entregue. Desenvolvendo 2ª fase.'],
+['Projeto Consultor de Relacionamento',2,'P','Marketing RJ, SP e BSB','03/04/2026','30/12/2026','Alexandre Rodriguez',20,'Estudando melhor modelo para apresentar à diretoria.'],
+['Site Escola de Comunicação',2,'F','Marketing RJ, SP e BSB / Digital Experience','26/02/2026','30/12/2026','Rodrigo Richter e Fernando Terra',0,'Em briefing.'],
+['Alumni FGV',2,'F','Marketing RJ, SP e BSB','20/02/2026','30/12/2026','Alexandre Rodriguez',20,'Apresentação pronta para levar às diretorias das escolas.'],
+['Campanha Internacional EAESP',2,'P','Marketing RJ, SP e BSB','20/03/2026','30/12/2026','Pedro Branco',5,'Em briefing.'],
+['Campanha Institucional ECMI',2,'P','Marketing RJ, SP e BSB','20/03/2026','30/12/2026','Rodrigo Richter',5,'Em aprovação.'],
+['Campanha Institucional RI',2,'P','Marketing RJ, SP e BSB','21/03/2026','31/12/2026','Pedro Branco',5,'Em briefing.'],
+['Tour 360 FGV',2,'E','Marketing RJ, SP e BSB','01/01/2026','30/06/2026','Alexandre Rodriguez',50,'SP realizado. Aguardando pagamento para execução RJ.'],
+['Experiência FGV em BH',2,'P','Marketing RJ, SP e BSB','02/05/2026','02/09/2026','Rodrigo Richter',0,'Em briefing.'],
+['Campanha Off EPPGE',2,'P','Marketing RJ, SP e BSB','01/06/2026','30/11/2026','Gabriela Lemos',0,'Em briefing.'],
+['Growth Media',3,'P','Marketing IDE','01/01/2026','31/12/2026','Rafael Fernandes',0,'Em planejamento.'],
+['Landing Pages Regionais — BH',3,'E','Marketing IDE','12/01/2026','15/04/2026','Daniela Vaslin',0,'Em desenvolvimento.'],
+['IA em Anúncios IDE',3,'E','Marketing IDE','01/01/2026','31/12/2026','Rafael Fernandes',0,'Em execução.'],
+['Régua CRM IDE — Piloto SP',3,'E','Marketing IDE','06/02/2026','30/03/2026','Gabriela Meirinho',30,'Fluxo aprovado IDE SP. Textos em desenvolvimento. Prioridade: MBA Presencial/Blended Fase 4.'],
+['Internalização Contas de Anúncio',3,'E','Marketing IDE','01/01/2026','30/06/2026','Daniela Vaslin',0,'Em andamento.'],
+['Integração Dados Offline MBA/Pós',3,'E','Marketing IDE','01/01/2026','31/12/2026','Daniela Vaslin',0,'Em andamento.'],
+['Tagueamento Conveniadas',3,'E','Marketing IDE','01/01/2026','30/06/2026','Daniela Vaslin',0,'Em andamento.'],
+['DV360 / Campaign Manager',3,'P','Marketing IDE','19/02/2026','','Rafael Fernandes',0,'Licenciamento em orçamento com parceiros Google.'],
+['Portal EDEX — Testes e Melhorias',3,'P','Marketing IDE','01/01/2026','31/12/2026','Daniela Vaslin',0,'Em andamento.'],
+['Portal EDEX — Novo Salesforce',3,'P','Marketing IDE','01/01/2026','31/10/2026','Rafael Fernandes',0,'Em planejamento.'],
+['In Company — Dux Soup',3,'P','Marketing IDE','26/02/2026','','Gabriela Meirinho',0,'Aguardando definição de responsáveis do IDE.'],
+['In Company — Campanha 2026',3,'E','Marketing IDE','15/09/2025','30/04/2026','Gabriela Meirinho',70,'Em produção de fotos.'],
+['In Company — Propostas Comerciais IA',3,'E','Marketing IDE','01/04/2026','15/05/2026','Gabriela Meirinho',20,'Aguardando priorização.'],
+['Segurança Pública — Site',3,'P','Marketing IDE','20/01/2026','','Gabriela Meirinho',15,'Em desenvolvimento.'],
+['Segurança Pública — Podcast',3,'P','Marketing IDE','','','Gabriela Meirinho',0,'Aguardando informações do IDE.'],
+['Alta Gestão — Régua Email',3,'E','Marketing IDE','23/02/2026','31/03/2026','Gabriela Meirinho',25,'A iniciar produção de conteúdo dos e-mails.'],
+['Alta Gestão — Campanha 2026',3,'E','Marketing IDE','06/10/2025','30/04/2026','Gabriela Meirinho',70,'Em produção de fotos.'],
+['Alta Gestão — Página C-Level',3,'E','Marketing IDE','01/07/2025','','Gabriela Meirinho',50,'Aguardando prazos DTI.'],
+['META 9 — Automação Pagamentos e OC',4,'M','Controladoria','01/03/2026','30/06/2026','Carolina Ramos / Felippe Eiji',10,'Parado na DCI para conferência do contrato desde 10/03/2026.'],
+['Unificação de Notas — Eventos',4,'P','Controladoria','01/02/2026','30/06/2026','Mariana',30,'Em desenvolvimento, fase inicial.'],
+['Unificação de Notas — Veículos',4,'P','Controladoria','01/02/2026','30/06/2026','Antonio Ramon',30,'Em desenvolvimento, fase inicial.'],
+['Dashboard Contratos e Ferramentas',4,'P','Controladoria','01/10/2025','30/04/2026','Leonardo Lordeiro',95,'Em desenvolvimento, fase final.'],
+['Processos em 1 Minuto',4,'P','Processos','23/03/2026','18/12/2026','Tathiana / Letícia / Táila',0,'A iniciar.'],
+['Card de Boas Práticas',4,'P','Processos','23/03/2026','18/12/2026','Tathiana / Letícia / Táila',0,'A iniciar.'],
+['Painel DICOM',4,'P','Processos','04/05/2026','31/07/2026','Tathiana / Táila',0,'A iniciar.'],
+['Quiz de Processos',4,'P','Processos','23/03/2026','18/12/2026','Tathiana / Letícia / Táila',0,'A iniciar.'],
+['Sharepoint Processos DICOM',4,'P','Processos','06/04/2026','30/06/2026','Tathiana',0,'A iniciar.'],
+['Runrun.it Turbo',4,'P','Processos','07/04/2026','18/12/2026','Tathiana / Letícia',0,'A iniciar.'],
+['Norma de Procedimentos — Eventos',4,'E','Processos','02/01/2025','31/03/2026','Tathiana / Letícia',90,'Em desenvolvimento, fase final.'],
+['Dashboard People Analytics',4,'E','Processos','13/06/2025','31/03/2026','Tathiana',90,'Em desenvolvimento, fase final.'],
+['Política de Mídias',4,'E','Processos','04/12/2025','31/03/2026','Tathiana / Letícia',70,'Em desenvolvimento.'],
+['Mapeamento Processo Estúdio',4,'E','Processos','11/12/2025','31/03/2026','Tathiana / Letícia',90,'Em desenvolvimento, fase final.'],
+['Clima Organizacional',4,'E','Gestão Corporativa','01/02/2026','30/04/2026','Cecilia / Maira',20,'Em desenvolvimento.'],
+['Avaliação de Desempenho',4,'P','Gestão Corporativa','01/05/2026','30/06/2026','Cecilia / Felippe Eiji',0,'A iniciar.'],
+['Abertura Tarefas Automáticas — Full',4,'P','IA e Inovação','','','Felippe Eiji / Tércia / Tathiana',20,'Em planejamento.'],
+['Provisionamento IDE',4,'P','Controladoria','26/01/2026','15/05/2026','Antonio Ramon / Cecilia / Arthur',30,'Em planejamento.'],
+['Unificação Processo Seletivo — RH',4,'E','Gestão Corporativa','01/03/2026','15/04/2026','Cecilia / Maira',20,'Em desenvolvimento.'],
+['Melhorias Onboarding',4,'E','Gestão Corporativa','01/02/2026','15/04/2026','Cecilia / Maira',20,'Em desenvolvimento.'],
+['Construção dos Fluxos — Gestão Corp.',4,'P','Gestão Corporativa','01/04/2026','30/04/2026','Cecilia / Maira',0,'A iniciar.'],
+['Planejamento Estratégico 2027',4,'P','Gestão Corporativa','25/03/2025','28/11/2026','Cecilia / Carol',0,'A iniciar. Reunião agendada para 25/03/2026.'],
+['META 5 — Arquitetura de Dados FGV',5,'M','IA e Inovação','02/02/2026','','Felippe Eiji',20,'Aguardando atendimento da DTI.'],
+['Data-Center — LLMs FGV',5,'F','IA e Inovação','02/01/2026','','Felippe Eiji',15,'Aguardando atendimento da DTI.'],
+['Métricas e Prescrições Performance',5,'F','IA e Inovação','02/02/2026','','Felippe Eiji / Tércia',10,'Aguardando atendimento da DTI.'],
+['Agentes para Inscrição nos Cursos',5,'F','IA e Inovação','06/03/2026','30/05/2026','Felippe Eiji / Tércia',5,'Em planejamento.'],
+['Análise de Redes Sociais — IA',5,'F','IA e Inovação','30/04/2026','30/06/2026','Felippe Eiji',10,'Em planejamento.'],
+['Email Multiagente — Mestrados/Doutorados',5,'E','IA e Inovação','01/11/2025','31/03/2026','Felippe Eiji / Tércia',80,'Em execução.'],
+['Email Multiagente — Vestibular + Avise-me',5,'E','IA e Inovação','26/02/2026','31/03/2026','Felippe Eiji / Tércia',50,'Em execução.'],
+['Email Marketing — Régua IDE',5,'F','IA e Inovação','26/03/2026','31/03/2026','Felippe Eiji / Tércia',30,'Em execução.'],
+['Análise de Sentimento — Chatbot',5,'P','IA e Inovação','02/02/2026','30/04/2026','Felippe Eiji / Tércia',50,'Em execução.'],
+['Agente Especialista de Texto',5,'P','IA e Inovação','','','Felippe Eiji / Tércia',10,'Em planejamento.'],
+['Copiloto IA — Propostas In Company',5,'P','IA e Inovação','02/03/2026','30/04/2026','Felippe Eiji / Tércia',10,'Em planejamento.'],
+['Calculadora de Créditos MPGC',5,'E','IA e Inovação','25/10/2025','26/02/2026','Tércia',100,'Finalizado.'],
+['Abertura de Tarefas Automáticas',5,'E','IA e Inovação','25/10/2025','26/01/2026','Tércia',100,'Finalizado.'],
+['Newsletter AI Pulse',5,'E','IA e Inovação','06/01/2026','26/01/2026','Tércia',100,'Finalizado.'],
+['Scorecard IA & Inovação',5,'P','IA e Inovação','26/02/2026','26/03/2026','Felippe Eiji',100,'Finalizado.'],
+['Dark Post — Automação de Comentários',5,'P','IA e Inovação','','','Felippe Eiji',10,'Em planejamento.'],
+['Banco SQL Central DICOM',5,'P','IA e Inovação','','','Felippe Eiji',30,'Aguardando atendimento da DTI.'],
+['Modelos em Modo Produtivo',5,'F','IA e Inovação','02/06/2025','','Felippe Eiji',30,'Aguardando atendimento da DTI.'],
+['Dashboard Monitoramento de Agentes',5,'P','IA e Inovação','01/06/2026','12/12/2026','Felippe Eiji',5,'Em planejamento.'],
+['Materiais Gratuitos — Automatização',5,'P','IA e Inovação','','','Tércia',10,'Em planejamento.'],
+['Campanha LLM e CEL / Régua RJ',5,'P','IA e Inovação','','','Felippe Eiji / Tércia',5,'Em planejamento.'],
+];
+
+function pd(s){if(!s||!s.trim()||s==='-')return null;const l=s.toLowerCase();if(l.includes('iniciar')||l.includes('contín')||l.includes('continu'))return null;const m=s.match(/(\d{2})\/(\d{2})\/(\d{4})/);if(!m)return null;return new Date(+m[3],+m[2]-1,+m[1]);}
+function calcSt(p){if(p.prog===100)return'Concluído';const e=pd(p.fim),s=pd(p.ini);if(!e)return'Em Andamento';if(e<TODAY)return'Atrasado';if(s&&s<=TODAY&&e>TODAY){const exp=Math.min(100,((TODAY-s)/(e-s))*100);if(p.prog<exp-25)return'Em Risco';}return'Em Andamento';}
+function sCl(s){return{Concluído:'b-conc','Em Andamento':'b-and','Em Risco':'b-risc',Atrasado:'b-atd'}[s]||'b-and'}
+function sCol(s){return{Concluído:'#8b7ff5','Em Andamento':'#10d48e','Em Risco':'#f4a323',Atrasado:'#ff5a5a'}[s]||'#10d48e'}
+function pCl(s){return{Concluído:'pfg','Em Andamento':'pfb','Em Risco':'pfa',Atrasado:'pfr'}[s]||'pfb'}
+function saCl(t){if(!t)return'sap';if(t.toLowerCase().includes('dci'))return'sap sap-dci';if(t.toLowerCase().includes('finaliz')||t.toLowerCase().includes('concluí'))return'sap sap-ok';return'sap';}
+function metaNum(id){const m=id.match(/META\s+(\d+)/i);return m?parseInt(m[1]):99;}
+
+const DATA=RAW.map(r=>({id:r[0],sIdx:r[1],tipo:TM[r[2]],area:r[3],ini:r[4],fim:r[5],resp:r[6],prog:r[7],sa:r[8],super:SUPERS[r[1]],status:''}));
+DATA.forEach(p=>p.status=calcSt(p));
+
+const TIPOS=[...new Set(DATA.map(p=>p.tipo))].sort();
+const RESPS=[...new Set(DATA.map(p=>p.resp))].sort();
+const AREAS=[...new Set(DATA.map(p=>p.area))].sort();
+
+function pop(id,arr){const s=document.getElementById(id);arr.forEach(v=>{const o=document.createElement('option');o.textContent=v;s.appendChild(o)});}
+pop('fSup',SUPERS);pop('fTipo',TIPOS);pop('fArea',AREAS);pop('fResp',RESPS);
+
+let charts={},srtSt={k:'',d:1},selSup=SUPERS[0];
+
+function getF(){
+  const mes=document.getElementById('fMes').value,
+    sup=document.getElementById('fSup').value,stat=document.getElementById('fStat').value,
+    tipo=document.getElementById('fTipo').value,area=document.getElementById('fArea').value,
+    resp=document.getElementById('fResp').value,q=document.getElementById('fSrc').value.toLowerCase();
+  return DATA.filter(p=>{
+    if(mes!==''){const fd=pd(p.fim);if(mes==='nd'){if(fd)return false;}else{if(!fd||fd.getMonth()!==+mes)return false;}}
+    if(sup&&p.super!==sup)return false;
+    if(stat&&p.status!==stat)return false;
+    if(tipo&&p.tipo!==tipo)return false;
+    if(area&&p.area!==area)return false;
+    if(resp&&p.resp!==resp)return false;
+    if(q&&!p.id.toLowerCase().includes(q)&&!p.resp.toLowerCase().includes(q))return false;
+    return true;
+  });
+}
+function clrF(){['fSup','fStat','fTipo','fArea','fResp','fMes'].forEach(id=>document.getElementById(id).value='');document.getElementById('fSrc').value='';updAll();}
+
+function filterAndGo(status){
+  document.getElementById('fStat').value=status;
+  updAll();
+  const btn=document.querySelector('button.tb[onclick*="prj"]');
+  showT('prj',btn);
+}
+
+function updAll(){const d=getF();rnCapa(d);rnKPI(d);rnExec(d);rnAlerts(d);rnCharts(d);rnTable(d);rnSuper(d);rnTL(d);}
+
+// ── RELATÓRIO EXECUTIVO (CAPA) ────────────────────────────────────────────────
+function rnCapa(d){
+  const tot=d.length;
+  const byS=s=>d.filter(p=>p.status===s);
+  const conc=byS('Concluído'),atd=byS('Atrasado'),rsk=byS('Em Risco'),and=byS('Em Andamento');
+  const metas=d.filter(p=>p.tipo==='Meta Presidência');
+  const metaAvg=metas.length?+(metas.reduce((a,p)=>a+p.prog,0)/metas.length).toFixed(0):0;
+  const pctConc=tot?((conc.length/tot)*100).toFixed(0):0;
+  const pctAtd=tot?((atd.length/tot)*100).toFixed(0):0;
+
+  // Mês com mais entregas futuras
+  const mesCount={};d.forEach(p=>{const fd=pd(p.fim);if(fd&&fd>=TODAY){const k=MESN[fd.getMonth()];mesCount[k]=(mesCount[k]||0)+1;}});
+  const mesPico=Object.entries(mesCount).sort((a,b)=>b[1]-a[1])[0];
+
+  // Super performance
+  const supPerf=SUPERS.map((s,i)=>{const sp=d.filter(p=>p.sIdx===i);const a=sp.length?+(sp.reduce((x,p)=>x+p.prog,0)/sp.length).toFixed(0):0;return{name:SS[i],avg:a,tot:sp.length,atd:sp.filter(p=>p.status==='Atrasado').length,col:SC[i]};}).filter(s=>s.tot>0);
+
+  // Entregas no mês corrente
+  const startM=new Date(TODAY.getFullYear(),TODAY.getMonth(),1);
+  const endM=new Date(TODAY.getFullYear(),TODAY.getMonth()+1,0);
+  const thisMonth=d.filter(p=>{const fd=pd(p.fim);return fd&&fd>=startM&&fd<=endM&&p.status!=='Concluído';}).sort((a,b)=>pd(a.fim)-pd(b.fim));
+
+  // Concluídos 100%
+  const concProj=d.filter(p=>p.prog===100);
+
+  // Insights
+  const insights=[];
+  if(atd.length>0) insights.push({icon:'🔴',txt:`<strong>${atd.length} projeto${atd.length>1?'s':''}</strong> com prazo vencido sem conclusão — requer intervenção imediata.`});
+  if(rsk.length>0) insights.push({icon:'🟡',txt:`<strong>${rsk.length} projeto${rsk.length>1?'s':''}</strong> em risco de atraso.`});
+  if(metaAvg>=50) insights.push({icon:'🎯',txt:`Metas Presidência com avanço médio de <strong>${metaAvg}%</strong>.`});
+  else insights.push({icon:'🎯',txt:`Metas Presidência com avanço médio de <strong>${metaAvg}%</strong>.`});
+  if(concProj.length>0) insights.push({icon:'✅',txt:`<strong>${concProj.length} projeto${concProj.length>1?'s':''}</strong> já concluídos.`});
+  if(mesPico) insights.push({icon:'📅',txt:`<strong>${mesPico[0]}</strong> é o mês com maior concentração de entregas previstas (${mesPico[1]} projetos).`});
+  const worst=supPerf.reduce((a,b)=>b.atd>a.atd?b:a,supPerf[0]);
+  if(worst&&worst.atd>1) insights.push({icon:'⚠️',txt:`<strong>${worst.name}</strong> concentra o maior número de projetos atrasados (${worst.atd}).`});
+
+  document.getElementById('capaContent').innerHTML=`
+  <div class="capa-hero">
+    <div class="capa-tag">✦ Documento Executivo</div>
+    <div class="capa-title">Relatório Executivo<br>Portfólio DICOM 2026</div>
+    <div class="capa-sub">Acompanhamento · ${MESN[TODAY.getMonth()]} de ${TODAY.getFullYear()}</div>
+    <div class="capa-chips">
+      <div class="chip" style="background:rgba(0,201,228,.1);border:1px solid rgba(0,201,228,.2);color:var(--cy)">📁 ${tot} Metas e Projetos Ativos</div>
+      <div class="chip" style="background:rgba(16,212,142,.1);border:1px solid rgba(16,212,142,.2);color:var(--em)">✅ ${pctConc}% Concluídos</div>
+      <div class="chip" style="background:rgba(255,90,90,.1);border:1px solid rgba(255,90,90,.2);color:var(--co)">🚨 ${pctAtd}% Atrasados</div>
+      <div class="chip" style="background:rgba(244,163,35,.1);border:1px solid rgba(244,163,35,.2);color:var(--go)">🎯 ${metaAvg}% Metas Presidência</div>
+    </div>
+  </div>
+
+  <div class="gauge-grid">
+    <div class="gauge-card" style="--gc:#10d48e" onclick="filterAndGo('Em Andamento')">
+      <div class="gauge-hint">↗ ver projetos</div>
+      <div class="gauge-lbl">Em Andamento</div>
+      <div class="gauge-num" style="color:var(--em)">${and.length}</div>
+      <div class="gauge-bar"><div class="gauge-fill" style="width:${tot?((and.length/tot)*100).toFixed(0):0}%;background:var(--em)"></div></div>
+      <div class="gauge-sub">${tot?((and.length/tot)*100).toFixed(0):0}% do portfólio em execução</div>
+    </div>
+    <div class="gauge-card" style="--gc:#f4a323" onclick="filterAndGo('Em Risco')">
+      <div class="gauge-hint">↗ ver projetos</div>
+      <div class="gauge-lbl">Em Risco</div>
+      <div class="gauge-num" style="color:var(--am)">${rsk.length}</div>
+      <div class="gauge-bar"><div class="gauge-fill" style="width:${tot?((rsk.length/tot)*100).toFixed(0):0}%;background:var(--am)"></div></div>
+      <div class="gauge-sub">Monitoramento imediato necessário</div>
+    </div>
+    <div class="gauge-card" style="--gc:#ff5a5a" onclick="filterAndGo('Atrasado')">
+      <div class="gauge-hint">↗ ver projetos</div>
+      <div class="gauge-lbl">Atrasados</div>
+      <div class="gauge-num" style="color:var(--co)">${atd.length}</div>
+      <div class="gauge-bar"><div class="gauge-fill" style="width:${tot?((atd.length/tot)*100).toFixed(0):0}%;background:var(--co)"></div></div>
+      <div class="gauge-sub">Ação de gestão requerida agora</div>
+    </div>
+    <div class="gauge-card" style="--gc:#8b7ff5" onclick="filterAndGo('Concluído')">
+      <div class="gauge-hint">↗ ver projetos</div>
+      <div class="gauge-lbl">Concluídos</div>
+      <div class="gauge-num" style="color:var(--lv)">${conc.length}</div>
+      <div class="gauge-bar"><div class="gauge-fill" style="width:${pctConc}%;background:var(--lv)"></div></div>
+      <div class="gauge-sub">${pctConc}% de taxa de entrega no período</div>
+    </div>
+  </div>
+
+  <div class="ins-grid">
+    <div class="ins-box">
+      <div class="ins-title"><span style="color:var(--cy)">●</span> Principais Insights do Portfólio</div>
+      ${insights.map(i=>`<div class="ins-item"><span style="font-size:.9rem;flex-shrink:0">${i.icon}</span><span>${i.txt}</span></div>`).join('')}
+    </div>
+    <div class="ins-box">
+      <div class="ins-title"><span style="color:var(--am)">●</span> Performance por Superintendência</div>
+      ${supPerf.sort((a,b)=>b.avg-a.avg).map(s=>{
+        const col=s.avg>=70?'var(--em)':s.avg>=40?'var(--am)':'var(--co)';
+        return`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04)">
+          <div style="width:7px;height:7px;border-radius:50%;background:${s.col};flex-shrink:0"></div>
+          <div style="font-size:.71rem;font-weight:600;color:var(--ts);flex:1">${s.name}</div>
+          <div style="width:90px;height:5px;background:rgba(100,150,220,.12);border-radius:3px;overflow:hidden"><div style="height:100%;border-radius:3px;width:${s.avg}%;background:${col}"></div></div>
+          <div style="font-size:.7rem;font-weight:800;color:${col};font-family:'JetBrains Mono',monospace;width:32px;text-align:right">${s.avg}%</div>
+          ${s.atd?`<span style="font-size:.58rem;background:rgba(255,90,90,.12);color:var(--co);border-radius:8px;padding:1px 5px;font-family:'JetBrains Mono',monospace">${s.atd}⚠</span>`:'<span style="width:28px"></span>'}
+        </div>`;
+      }).join('')}
+    </div>
+  </div>
+
+  <div class="ins-grid">
+    <div class="ins-box">
+      <div class="ins-title"><span style="color:var(--go)">●</span> Metas Presidência — Avanço Detalhado</div>
+      ${[...DATA.filter(p=>p.tipo==='Meta Presidência')].sort((a,b)=>metaNum(a.id)-metaNum(b.id)).map(m=>{
+        const col=m.prog>=70?'var(--em)':m.prog>=30?'var(--am)':'var(--co)';
+        const num=m.id.match(/META\s+\d+/i)?m.id.match(/META\s+\d+/i)[0]:'META';
+        const name=m.id.replace(/META\s+\d+\s*[—\-–]?\s*/i,'').trim();
+        return`<div class="meta-prog-item">
+          <div style="font-size:.63rem;font-weight:800;color:var(--go);font-family:'JetBrains Mono',monospace;width:50px;flex-shrink:0">${num}</div>
+          <div style="font-size:.69rem;color:var(--ts);flex:1;line-height:1.3">${name.substring(0,44)}${name.length>44?'…':''}</div>
+          <div style="width:80px;height:5px;background:rgba(100,150,220,.12);border-radius:3px;overflow:hidden;flex-shrink:0"><div style="height:100%;border-radius:3px;width:${m.prog}%;background:${col}"></div></div>
+          <div style="font-size:.7rem;font-weight:800;color:var(--go);font-family:'JetBrains Mono',monospace;width:32px;text-align:right;flex-shrink:0">${m.prog}%</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="ins-box">
+      <div class="ins-title"><span style="color:var(--cy)">●</span> Entregas em ${MESN[TODAY.getMonth()]}</div>
+      ${thisMonth.length?thisMonth.slice(0,10).map(p=>`
+        <div class="soon-item">
+          <span class="bdg ${sCl(p.status)}" style="flex-shrink:0;width:80px;text-align:center">${p.status}</span>
+          <div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--tp);font-size:.7rem">${p.id}</div>
+          <div style="font-size:.65rem;color:var(--am);font-family:'JetBrains Mono',monospace;flex-shrink:0">${p.fim}</div>
+        </div>`).join('')
+      :'<div style="text-align:center;padding:20px;color:var(--em);font-size:.75rem">✅ Nenhuma entrega prevista para este mês</div>'}
+    </div>
+  </div>
+
+  <div class="ins-box">
+    <div class="ins-title"><span style="color:var(--lv)">●</span> ✅ Concluídos (100%)<span style="margin-left:auto;background:rgba(139,127,245,.14);border:1px solid rgba(139,127,245,.28);border-radius:20px;padding:1px 9px;font-size:.65rem;color:var(--lv);font-family:'JetBrains Mono',monospace">${concProj.length}</span></div>
+    ${concProj.length?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+      ${concProj.map(p=>`
+        <div class="hl-box">
+          <div style="font-weight:700;font-size:.73rem;color:var(--em);margin-bottom:3px">${p.id}</div>
+          <div style="font-size:.62rem;color:var(--ts)">${p.resp}</div>
+          <div style="font-size:.61rem;color:var(--tm);margin-top:2px">${SS[p.sIdx]}</div>
+          <div style="font-size:.6rem;color:var(--tm);margin-top:3px">⚑ ${p.sa}</div>
+        </div>`).join('')}
+    </div>`:'<div class="empty">Nenhum projeto 100% concluído.</div>'}
+  </div>`;
+}
+
+// ── VISÃO GERAL ──────────────────────────────────────────────────────────────
+function rnKPI(d){
+  const byS=s=>d.filter(p=>p.status===s).length;
+  const avg=d.length?+(d.reduce((a,p)=>a+p.prog,0)/d.length).toFixed(1):0;
+  document.getElementById('kpiStrip').innerHTML=`
+    <div class="kpi k0"><div class="kpi-l">Total de Projetos</div><div class="kpi-v">${d.length}</div><div class="kpi-s">Progresso médio: ${avg}%</div><div class="kpi-ic">📁</div></div>
+    <div class="kpi k1"><div class="kpi-l">Em Andamento</div><div class="kpi-v">${byS('Em Andamento')}</div><div class="kpi-s">${d.length?((byS('Em Andamento')/d.length)*100).toFixed(0):0}% do portfólio</div><div class="kpi-ic">🔄</div></div>
+    <div class="kpi k2"><div class="kpi-l">Em Risco</div><div class="kpi-v">${byS('Em Risco')}</div><div class="kpi-s">Requer acompanhamento</div><div class="kpi-ic">⚠️</div></div>
+    <div class="kpi k3"><div class="kpi-l">Atrasados</div><div class="kpi-v">${byS('Atrasado')}</div><div class="kpi-s">Ação imediata necessária</div><div class="kpi-ic">🚨</div></div>
+    <div class="kpi k4"><div class="kpi-l">Concluídos</div><div class="kpi-v">${byS('Concluído')}</div><div class="kpi-s">${d.length?((byS('Concluído')/d.length)*100).toFixed(0):0}% de entrega</div><div class="kpi-ic">✅</div></div>
+    <div class="kpi k5"><div class="kpi-l">Metas Presidência</div><div class="kpi-v" style="font-size:1.3rem">${d.filter(p=>p.tipo==='Meta Presidência').length}</div><div class="kpi-s">${d.filter(p=>p.tipo==='Meta Presidência'&&p.prog===100).length} concluída(s)</div><div class="kpi-ic">🎯</div></div>
+  `;
+}
+
+function rnExec(d){
+  document.getElementById('execDate').textContent='Base: '+TODAY.toLocaleDateString('pt-BR');
+  document.getElementById('execBody').innerHTML=SUPERS.map((sup,i)=>{
+    const sp=d.filter(p=>p.sIdx===i);if(!sp.length)return'';
+    const n=sp.length,byS=s=>sp.filter(p=>p.status===s).length;
+    const avg=+(sp.reduce((a,p)=>a+p.prog,0)/n).toFixed(0);
+    const pcl=avg>=70?'pfg':avg>=40?'pfb':'pfr';
+    const col=avg>=70?'#10d48e':avg>=40?'#00c9e4':'#ff5a5a';
+    return`<tr>
+      <td><div class="atag"><div class="adot" style="background:${SC[i]}"></div>${SS[i]}</div></td>
+      <td class="tc" style="font-weight:800;font-size:.9rem;color:var(--tp)">${n}</td>
+      <td class="tc" style="font-weight:700;color:var(--em)">${byS('Em Andamento')||'—'}</td>
+      <td class="tc">${byS('Em Risco')?`<span style="font-weight:700;color:var(--am)">${byS('Em Risco')}</span>`:'<span style="color:var(--tm)">—</span>'}</td>
+      <td class="tc">${byS('Atrasado')?`<span style="font-weight:800;color:var(--co)">${byS('Atrasado')}</span>`:'<span style="color:var(--tm)">—</span>'}</td>
+      <td class="tc">${byS('Concluído')?`<span style="font-weight:700;color:var(--lv)">${byS('Concluído')}</span>`:'<span style="color:var(--tm)">—</span>'}</td>
+      <td><div class="pr"><div class="pb" style="width:72px"><div class="pf ${pcl}" style="width:${avg}%"></div></div><span style="font-size:.7rem;font-weight:800;color:${col};min-width:28px;text-align:right;font-family:'JetBrains Mono',monospace">${avg}%</span></div></td>
+    </tr>`;
+  }).join('');}
+
+function rnAlerts(d){
+  const atd=d.filter(p=>p.status==='Atrasado'),rsk=d.filter(p=>p.status==='Em Risco');
+  document.getElementById('alCnt').textContent=atd.length+rsk.length;
+  let h='';
+  atd.forEach(p=>{h+=`<div class="ar ar-atd"><span style="font-size:.8rem">🔴</span><div style="flex:1;min-width:0"><div class="ar-ttl">${p.id}</div><div class="ar-meta">${p.resp} · Prazo: ${p.fim||'—'} · ${SS[p.sIdx]}</div><div style="font-size:.6rem;color:var(--am);margin-top:2px;font-family:'JetBrains Mono',monospace">⚑ ${p.sa}</div></div><span class="bdg b-atd">${p.prog}%</span></div>`;});
+  rsk.forEach(p=>{h+=`<div class="ar ar-rsk"><span style="font-size:.8rem">🟡</span><div style="flex:1;min-width:0"><div class="ar-ttl">${p.id}</div><div class="ar-meta">${p.resp} · Prazo: ${p.fim||'—'} · ${SS[p.sIdx]}</div><div style="font-size:.6rem;color:var(--am);margin-top:2px;font-family:'JetBrains Mono',monospace">⚑ ${p.sa}</div></div><span class="bdg b-risc">${p.prog}%</span></div>`;});
+  if(!h)h='<div class="empty">Nenhum alerta com os filtros aplicados.</div>';
+  document.getElementById('alList').innerHTML=h;
+}
+
+const GC='rgba(100,150,220,0.07)',TC='#4a6080';
+function mkCh(id,type,data,opts={}){
+  if(charts[id])charts[id].destroy();
+  const ctx=document.getElementById(id);if(!ctx)return;
+  charts[id]=new Chart(ctx.getContext('2d'),{type,data,options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:10},boxWidth:10,padding:8,color:'#8fa5c7'}}},scales:type!=='doughnut'&&type!=='pie'?{y:{beginAtZero:true,grid:{color:GC},ticks:{color:TC,font:{size:10}}},x:{grid:{display:false},ticks:{color:TC,font:{size:10}}}}:undefined,...opts}});}
+
+function rnCharts(d){
+  const stats=['Em Andamento','Em Risco','Atrasado','Concluído'];
+  mkCh('chStat','doughnut',{labels:stats,datasets:[{data:stats.map(s=>d.filter(p=>p.status===s).length),backgroundColor:['#10d48e','#f4a323','#ff5a5a','#8b7ff5'],borderWidth:3,borderColor:'rgba(2,9,26,.8)'}]},{plugins:{legend:{display:true,position:'right',labels:{font:{size:10},boxWidth:10,padding:8,color:'#8fa5c7'}}},cutout:'65%'});
+  const tipos=Object.values(TM);
+  const avgs=tipos.map(t=>{const tp=d.filter(p=>p.tipo===t);return tp.length?+(tp.reduce((a,p)=>a+p.prog,0)/tp.length).toFixed(0):0;});
+  mkCh('chTipo','bar',{labels:tipos.map(t=>t.replace('Solicitação feita pelo Facó','Solicit. Facó').replace('Planejamento para 2026','Planejamento')),datasets:[{label:'Progresso Médio (%)',data:avgs,backgroundColor:['#10d48e88','#00c9e488','#f4a32388','#8b7ff588'],borderColor:['#10d48e','#00c9e4','#f4a323','#8b7ff5'],borderWidth:1.5,borderRadius:4}]},{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100,grid:{color:GC},ticks:{color:TC,font:{size:10},callback:v=>v+'%'}},x:{grid:{display:false},ticks:{color:TC,font:{size:9}}}}});}
+
+// ── POR SUPERINTENDÊNCIA ──────────────────────────────────────────────────────
+function rnSuper(d){
+  document.getElementById('areaTabs').innerHTML=SUPERS.map((s,i)=>`<button class="atb ${s===selSup?'sel':''}" onclick="selSup='${s}';rnSuper(getF())">${SS[i]}</button>`).join('');
+  const si=SUPERS.indexOf(selSup);
+  const sp=d.filter(p=>p.sIdx===si);
+  const byS=s=>sp.filter(p=>p.status===s).length;
+  const avg=sp.length?+(sp.reduce((a,p)=>a+p.prog,0)/sp.length).toFixed(1):0;
+  const stats=['Em Andamento','Em Risco','Atrasado','Concluído'];
+  const tipoF=document.getElementById('fTipo').value;
+  const sorted=[...sp].sort((a,b)=>{
+    if(tipoF==='Meta Presidência') return metaNum(a.id)-metaNum(b.id);
+    const o={Atrasado:0,'Em Risco':1,'Em Andamento':2,Concluído:3};return o[a.status]-o[b.status];
+  });
+  document.getElementById('areaDetail').innerHTML=`
+    <div class="skpis">
+      <div class="skpi" style="--sk:${SC[si]}"><div class="skpi-v" style="color:${SC[si]}">${sp.length}</div><div class="skpi-l">Projetos</div></div>
+      <div class="skpi" style="--sk:var(--em)"><div class="skpi-v" style="color:var(--em)">${byS('Em Andamento')}</div><div class="skpi-l">Em Andamento</div></div>
+      <div class="skpi" style="--sk:var(--am)"><div class="skpi-v" style="color:var(--am)">${byS('Em Risco')}</div><div class="skpi-l">Em Risco</div></div>
+      <div class="skpi" style="--sk:var(--co)"><div class="skpi-v" style="color:var(--co)">${byS('Atrasado')}</div><div class="skpi-l">Atrasado</div></div>
+      <div class="skpi" style="--sk:var(--lv)"><div class="skpi-v" style="color:var(--lv)">${byS('Concluído')}</div><div class="skpi-l">Concluído</div></div>
+    </div>
+    <div class="gw">
+      <div class="card">
+        <div class="card-hd">${selSup} <span>Média ${avg}%</span></div>
+        ${sorted.length?sorted.map(p=>`
+          <div style="display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04)">
+            <div style="width:7px;height:7px;border-radius:50%;background:${sCol(p.status)};flex-shrink:0;margin-top:6px"></div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px">
+                <span style="font-weight:700;font-size:.78rem;color:var(--tp)">${p.id}</span>
+                <span class="bdg ${sCl(p.status)}">${p.status}</span>
+                <span style="font-size:.62rem;color:var(--tm);font-family:'JetBrains Mono',monospace">${p.ini||'—'} → ${p.fim||'—'}</span>
+                <span style="font-size:.62rem;color:var(--tm)">· ${p.resp}</span>
+              </div>
+              <div style="font-size:.67rem;color:var(--ts);margin-bottom:5px;line-height:1.4">${p.tipo}</div>
+              <div style="display:flex;align-items:center;gap:5px;background:rgba(100,150,220,.06);border-radius:6px;padding:5px 8px;margin-bottom:5px;border-left:3px solid ${sCol(p.status)}">
+                <span style="font-size:.62rem;color:var(--am);flex-shrink:0">⚑</span>
+                <span style="font-size:.68rem;color:var(--ts);line-height:1.35">${p.sa||'—'}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:5px">
+                <div class="pb" style="width:110px"><div class="pf ${pCl(p.status)}" style="width:${p.prog}%"></div></div>
+                <span style="font-size:.68rem;font-weight:800;color:${sCol(p.status)};font-family:'JetBrains Mono',monospace">${p.prog}%</span>
+              </div>
+            </div>
+          </div>`).join(''):'<div class="empty">Sem projetos com os filtros aplicados.</div>'}
+      </div>
+      <div class="card">
+        <div class="card-hd">Distribuição por Status</div>
+        ${stats.map(s=>{const n=byS(s);const pct=sp.length?Math.round(n/sp.length*100):0;const col=sCol(s);return`<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--gl)"><span class="bdg ${sCl(s)}" style="width:90px;text-align:center;flex-shrink:0">${s}</span><div class="pb" style="flex:1;height:8px"><div class="pf" style="width:${pct}%;background:${col}"></div></div><span style="font-size:.73rem;font-weight:800;color:${col};font-family:'JetBrains Mono',monospace;width:22px;text-align:right">${n}</span></div>`;}).join('')}
+        <div style="margin-top:14px;border-top:1px solid var(--gl);padding-top:12px">
+          <div style="font-size:.58rem;font-weight:700;text-transform:uppercase;color:var(--tm);margin-bottom:10px">Por Tipo de Iniciativa</div>
+          ${Object.values(TM).map(t=>{const n=sp.filter(p=>p.tipo===t).length;if(!n)return'';const col=t==='Meta Presidência'?'#f4a323':t==='Em execução'?'#10d48e':t==='Planejamento para 2026'?'#00c9e4':'#8b7ff5';return`<div style="display:flex;align-items:center;gap:7px;margin-bottom:5px"><div style="width:7px;height:7px;border-radius:50%;background:${col};flex-shrink:0"></div><div style="font-size:.67rem;color:var(--ts);flex:1">${t.replace('Solicitação feita pelo Facó','Solicit. Facó').replace('Planejamento para 2026','Planejamento')}</div><span style="font-size:.68rem;font-weight:700;color:var(--tp);font-family:'JetBrains Mono',monospace">${n}</span></div>`;}).join('')}
+        </div>
+      </div>
+    </div>
+  `;}
+
+// ── TABELA ────────────────────────────────────────────────────────────────────
+function srt(k){if(srtSt.k===k)srtSt.d*=-1;else{srtSt.k=k;srtSt.d=1;}rnTable(getF());}
+function rnTable(d){
+  if(srtSt.k){d=[...d].sort((a,b)=>{let av=a[srtSt.k],bv=b[srtSt.k];if(srtSt.k==='ini'||srtSt.k==='fim'){av=pd(av)||new Date(9999,0,1);bv=pd(bv)||new Date(9999,0,1);}return av>bv?srtSt.d:av<bv?-srtSt.d:0;});}
+  document.getElementById('tblCnt').textContent=`— ${d.length} projeto(s) exibido(s)`;
+  const late=p=>pd(p.fim)&&pd(p.fim)<TODAY&&p.status!=='Concluído';
+  document.getElementById('tblBody').innerHTML=d.map(p=>`<tr>
+    <td><span class="bdg ${sCl(p.status)}">${p.status}</span></td>
+    <td style="font-weight:700;color:var(--tp);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis">${p.id}</td>
+    <td style="font-size:.66rem;white-space:nowrap">${SS[p.sIdx]}</td>
+    <td style="font-size:.65rem;color:var(--tm);white-space:nowrap">${p.area}</td>
+    <td style="font-size:.64rem;color:var(--tm);white-space:nowrap">${p.tipo.replace('Solicitação feita pelo Facó','Solicit. Facó').replace('Planejamento para 2026','Planejamento')}</td>
+    <td style="white-space:nowrap;font-size:.7rem">${p.resp}</td>
+    <td style="white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:.65rem">${p.ini||'—'}</td>
+    <td style="white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:.65rem;font-weight:${late(p)?700:400};color:${late(p)?'var(--co)':'var(--ts)'}">${p.fim||'—'}${late(p)?' ⚠':''}</td>
+    <td><div style="display:flex;align-items:center;gap:4px"><div class="pb" style="width:50px"><div class="pf ${pCl(p.status)}" style="width:${p.prog}%"></div></div><span style="font-size:.68rem;font-weight:800;color:${sCol(p.status)};font-family:'JetBrains Mono',monospace">${p.prog}%</span></div></td>
+    <td style="white-space:nowrap">${p.sa?`<span class="${saCl(p.sa)}" title="${p.sa}">⚑ ${p.sa.substring(0,42)}${p.sa.length>42?'…':''}</span>`:'<span style="color:var(--tm)">—</span>'}</td>
+  </tr>`).join('')||`<tr><td colspan="10" class="empty">Nenhum resultado.</td></tr>`;}
+
+// ── TIMELINE ──────────────────────────────────────────────────────────────────
+const TLS=new Date(2026,0,1),TLE=new Date(2026,11,31),TLT=TLE-TLS;
+function toPct(dt){return Math.max(0,Math.min(100,(dt-TLS)/TLT*100));}
+function rnTL(d){
+  document.getElementById('tlMonths').innerHTML=MN.map(m=>`<span style="flex:1;text-align:center;font-size:.61rem;color:var(--tm);font-family:'JetBrains Mono',monospace">${m}</span>`).join('');
+  const tp=toPct(TODAY);
+  const tipoF=document.getElementById('fTipo').value;
+  let h='';
+  SUPERS.forEach((sup,si)=>{
+    let sp=d.filter(p=>p.sIdx===si);if(!sp.length)return;
+    if(tipoF==='Meta Presidência') sp=[...sp].sort((a,b)=>metaNum(a.id)-metaNum(b.id));
+    h+=`<div style="padding:5px 0 2px;font-size:.6rem;font-weight:800;color:${SC[si]};border-top:1px solid rgba(255,255,255,.05);text-transform:uppercase;letter-spacing:.08em">${sup}</div>`;
+    sp.forEach(p=>{
+      const s=pd(p.ini),e=pd(p.fim);
+      const iniStr=s?s.toLocaleDateString('pt-BR'):'—';
+      const fimStr=e?e.toLocaleDateString('pt-BR'):'—';
+      if(!s&&!e){h+=`<div class="tlrow"><div class="tln" title="${p.id}">${p.id}</div><div class="tlr">${p.resp.split('/')[0].trim()}</div><div class="tlbw"><div class="tlt" style="left:${tp}%"></div><div style="position:absolute;left:0;top:50%;transform:translateY(-50%);font-size:.55rem;color:var(--tm);padding:0 4px">sem data</div></div><span style="font-size:.6rem;color:var(--tm);font-family:'JetBrains Mono',monospace;white-space:nowrap;width:130px;text-align:center;flex-shrink:0">— → —</span><span style="font-size:.65rem;font-weight:800;color:${sCol(p.status)};width:28px;text-align:right;font-family:'JetBrains Mono',monospace;flex-shrink:0">${p.prog}%</span><span class="bdg ${sCl(p.status)}" style="margin-left:5px;flex-shrink:0">${p.status}</span></div>`;return;}
+      const st=s||TODAY,en=e||new Date(2026,11,31);
+      const l=toPct(st<en?st:en),w=Math.max(.5,Math.abs(toPct(st<en?en:st)-l));
+      h+=`<div class="tlrow"><div class="tln" title="${p.id}">${p.id}</div><div class="tlr">${p.resp.split('/')[0].trim()}</div><div class="tlbw"><div class="tlb" style="left:${l}%;width:${w}%;background:${sCol(p.status)}"></div><div class="tlt" style="left:${tp}%"></div></div><span style="font-size:.6rem;color:var(--ts);font-family:'JetBrains Mono',monospace;white-space:nowrap;width:130px;text-align:center;flex-shrink:0">${iniStr} → ${fimStr}</span><span style="font-size:.65rem;font-weight:800;color:${sCol(p.status)};width:28px;text-align:right;font-family:'JetBrains Mono',monospace;flex-shrink:0">${p.prog}%</span><span class="bdg ${sCl(p.status)}" style="margin-left:5px;flex-shrink:0">${p.status}</span></div>`;
+    });
+  });
+  document.getElementById('tlBody').innerHTML=h;
+}
+
+function showT(id,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('act'));
+  document.querySelectorAll('.tb').forEach(b=>b.classList.remove('act'));
+  document.getElementById('tab-'+id).classList.add('act');
+  if(btn)btn.classList.add('act');
+}
+
+document.getElementById('hdrDate').textContent=MESN[TODAY.getMonth()]+' de '+TODAY.getFullYear();
+['fSup','fStat','fTipo','fArea','fResp','fMes'].forEach(id=>document.getElementById(id).addEventListener('change',updAll));
+document.getElementById('fSrc').addEventListener('input',updAll);
+updAll();
+</script>
+</body>
+</html>
